@@ -1,0 +1,27 @@
+[package]
+name = "sokol-sar"
+version = "2.4.0"
+edition = "2021"
+description = "СОКОЛ-САР v2.4 — Rust-порт тренажера БПЛА и симулятора поисково-спасательных операций (чистый std, zero dependencies)"
+license = "MIT"
+authors = ["Grav"]
+
+[dependencies]
+# Намеренно пусто: проект собирается офлайн на чистом std.
+
+[[bin]]
+name = "sokol-sar"
+path = "src/main.rs"
+
+[lib]
+name = "sokol_sar"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
+debug = true

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СОКОЛ-САР // Тренажер БПЛА и симулятор поисково-спасательных операций</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Верхняя приборная панель GCS -->
+    <header class="gcs-topbar">
+      <div class="gcs-brand">
+        <svg class="gcs-logo" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="9" y="9" width="6" height="6"/>
+          <line x1="9" y1="9" x2="4" y2="4"/>
+          <line x1="15" y1="9" x2="20" y2="4"/>
+          <line x1="9" y1="15" x2="4" y2="20"/>
+          <line x1="15" y1="15" x2="20" y2="20"/>
+          <circle cx="4" cy="4" r="2.5"/>
+          <circle cx="20" cy="4" r="2.5"/>
+          <circle cx="4" cy="20" r="2.5"/>
+          <circle cx="20" cy="20" r="2.5"/>
+        </svg>
+        <div class="gcs-title-block">
+          <span class="gcs-title">СОКОЛ-САР v2.4</span>
+          <span class="gcs-subtitle">КОМПЛЕКС ПОДГОТОВКИ ОПЕРАТОРОВ БПЛА</span>
+        </div>
+      </div>
+
+      <nav class="gcs-nav" role="tablist">
+        <button class="nav-tab active" data-tab="sim" role="tab">01. СИМУЛЯТОР ПОЛЕТА</button>
+        <button class="nav-tab" data-tab="hangar" role="tab">02. УЗЛЫ И СБОРКА БПЛА</button>
+        <button class="nav-tab" data-tab="diagnostics" role="tab">03. НЕИСПРАВНОСТИ И ПРОВЕРКА</button>
+        <button class="nav-tab" data-tab="algorithm" role="tab">04. АЛГОРИТМ СПАСЕНИЯ</button>
+        <button class="nav-tab" data-tab="research" role="tab">05. РЕАЛЬНАЯ ПРАКТИКА</button>
+      </nav>
+
+      <div class="gcs-audio-controls">
+        <button id="btn-mute" class="audio-btn" title="Включить или отключить звук">
+          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="22" y1="9" x2="16" y2="15"/>
+            <line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+          <span id="mute-label">ЗВУК: ВКЛ</span>
+        </button>
+        <div class="volume-wrap">
+          <label for="volume-slider" class="sr-only">Громкость</label>
+          <input type="range" id="volume-slider" min="0" max="100" value="45" title="Громкость звука">
+          <span id="volume-val" class="mono-val">45%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ВКЛАДКА 1: 3D СИМУЛЯТОР ПОЛЕТА И СПАСЕНИЯ -->
+    <main id="tab-sim" class="tab-panel active">
+      <div class="sim-layout">
+        <!-- Левая панель телеметрии и статуса роя -->
+        <aside class="sim-sidebar-left">
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>РОЙ БПЛА (КЛ. 1-6)</span>
+              <span class="status-tag" id="flight-state-tag">НА ПЛОЩАДКЕ</span>
+            </div>
+            <div class="drone-selector-grid">
+              <button class="drone-btn active" id="select-uav-1" data-uav="0">
+                <div class="drone-btn-top"><span>1. СТРИЖ-1</span><span class="badge-role">РАЗВ СЗ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav1-bat-mini">100%</span> П:<span id="uav1-hull-mini">100%</span></div>
+              </button>
+              <button class="drone-btn" id="select-uav-2" data-uav="1">
+                <div class="drone-btn-top"><span>2. СТРИЖ-2</span><span class="badge-role">РАЗВ СВ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav2-bat-mini">100%</span> П:<span id="uav2-hull-mini">100%</span></div>
+              </button>
+              <button class="drone-btn" id="select-uav-3" data-uav="2">
+                <div class="drone-btn-top"><span>3. СТРИЖ-3</span><span class="badge-role">РАЗВ ЮЗ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav3-bat-mini">100%</span> П:<span id="uav3-hull-mini">100%</span></div>
+              </button>
+              <button class="drone-btn" id="select-uav-4" data-uav="3">
+                <div class="drone-btn-top"><span>4. СТРИЖ-4</span><span class="badge-role">РАЗВ ЮВ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav4-bat-mini">100%</span> П:<span id="uav4-hull-mini">100%</span></div>
+              </button>
+              <button class="drone-btn" id="select-uav-5" data-uav="4">
+                <div class="drone-btn-top"><span>5. АТЛАНТ-1</span><span class="badge-role">СПАСАТ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav5-bat-mini">100%</span> П:<span id="uav5-hull-mini">100%</span></div>
+              </button>
+              <button class="drone-btn" id="select-uav-6" data-uav="5">
+                <div class="drone-btn-top"><span>6. АТЛАНТ-2</span><span class="badge-role">СПАСАТ</span></div>
+                <div class="drone-btn-sub">Б:<span id="uav6-bat-mini">100%</span> П:<span id="uav6-hull-mini">100%</span></div>
+              </button>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>КАРТА БОЛЬШОГО ЛЕСА (1000x1000м)</span>
+              <span class="mono-val" id="vehicle-status-tag">БАЗА: ГОТОВА</span>
+            </div>
+            <canvas id="tactical-map" width="260" height="170" title="Кликните по сектору для назначения"></canvas>
+            <div class="map-actions">
+              <button class="hud-btn btn-accent" id="btn-launch-swarm">1. ЗАПУСТИТЬ СМОТРИТЕЛЕЙ ПО СЕКТОРАМ</button>
+              <button class="hud-btn" id="btn-route-scout">2. ПРОЛОЖИТЬ ПУТЬ И ВЫЗВАТЬ СПАСАТЕЛЯ</button>
+              <button class="hud-btn" id="btn-dispatch-car">3. ОТПРАВИТЬ НАЗЕМНУЮ ГРУППУ (МЧС/МОТО/ПЕШИЕ)</button>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ТЕЛЕМЕТРИЯ БОРТА</span>
+              <span class="mono-val" id="telem-link">LINK 99%</span>
+            </div>
+            <div class="telem-grid">
+              <div class="telem-cell">
+                <span class="telem-label">ПРОЧНОСТЬ</span>
+                <span class="telem-value" id="telem-hull">100%</span>
+                <div class="bar-track"><div class="bar-fill bar-ok" id="bar-hull" style="width: 100%"></div></div>
+              </div>
+              <div class="telem-cell">
+                <span class="telem-label">БАТАРЕЯ LiPo</span>
+                <span class="telem-value" id="telem-bat">100% / 25.2V</span>
+                <div class="bar-track"><div class="bar-fill bar-ok" id="bar-bat" style="width: 100%"></div></div>
+              </div>
+              <div class="telem-cell">
+                <span class="telem-label">ВЫСОТА (AGL)</span>
+                <span class="telem-value" id="telem-alt">0.0 м</span>
+              </div>
+              <div class="telem-cell">
+                <span class="telem-label">СКОРОСТЬ</span>
+                <span class="telem-value" id="telem-spd">0.0 м/с</span>
+              </div>
+              <div class="telem-cell">
+                <span class="telem-label">ВЕТЕР</span>
+                <span class="telem-value" id="telem-wind">3.2 м/с СЗ</span>
+              </div>
+              <div class="telem-cell">
+                <span class="telem-label">ДИСТ. ДО БАЗЫ</span>
+                <span class="telem-value" id="telem-dist">0 м</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>СВОДКА И ОРИЕНТИРОВКИ</span>
+              <span class="status-tag" id="orient-counter">НАЙДЕНО: 0 / 3</span>
+            </div>
+            <div class="orient-stats">
+              <div class="stat-mini">ПРОПАЛО: <strong id="stat-missing">3</strong></div>
+              <div class="stat-mini">ЗАЯВОК: <strong id="stat-dispatched">0</strong></div>
+              <div class="stat-mini">СПАСЕНО: <strong id="stat-rescued">0</strong></div>
+            </div>
+            <div class="orient-list" id="orient-list">
+              <!-- Заполняется через JS -->
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ЗАЯВКИ НА СПАСЕНИЕ (ШТАБ)</span>
+            </div>
+            <div class="dispatch-list" id="dispatch-list">
+              <div class="dispatch-empty">Заявок пока нет. Наведите камеру на человека и нажмите [G].</div>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ПРОТОКОЛ СПАСЕНИЯ</span>
+              <span class="mono-val" id="mission-timer">00:00</span>
+            </div>
+            <ol class="mission-steps" id="mission-steps-list">
+              <li class="m-step active" id="step-1">1. Запуск смотрителей по секторам</li>
+              <li class="m-step" id="step-2">2. ИИ-поиск и подтверждение цели [G]</li>
+              <li class="m-step" id="step-3">3. Оценка, рация / сирена [V] / аптечка [H]</li>
+              <li class="m-step" id="step-4">4. Прокладка пути дроном-спасателем</li>
+              <li class="m-step" id="step-5">5. Выезд техники + пешая группа -> Спасен</li>
+            </ol>
+            <div class="rescue-method-box">
+              <span class="telem-label">СПОСОБ СПАСЕНИЯ:</span>
+              <span class="mono-val" id="active-rescue-method">СБРОС МЕДКОНТЕЙНЕРА И МАЯЧКА</span>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ЖУРНАЛ БОРТОВОГО ИИ</span>
+            </div>
+            <div class="ai-log" id="ai-log">
+              <div class="log-entry">[СИСТЕМА] Борт готов к вылету. Нажмите ПРОБЕЛ для взлета.</div>
+            </div>
+          </section>
+        </aside>
+
+        <!-- Центральный 3D-экран и HUD -->
+        <section class="sim-viewport-wrap">
+          <div id="sim-canvas-container"></div>
+
+          <!-- Авиационный HUD поверх 3D -->
+          <div class="hud-overlay" id="hud-overlay">
+            <div class="hud-top">
+              <div class="hud-chip">РЕЖИМ КАМЕРЫ: <strong id="hud-cam-mode">RGB + ИИ-ДЕТЕКТОР</strong></div>
+              <div class="hud-chip">ВИД: <strong id="hud-view-mode">ОТ 3-ГО ЛИЦА</strong></div>
+              <div class="hud-chip">КУРС: <strong id="hud-heading">000°</strong></div>
+              <div class="hud-chip" id="hud-coords">GPS: 56.8421° N, 60.6512° E</div>
+            </div>
+
+            <!-- Сетка прицела и рамки ИИ-детекции -->
+            <canvas id="hud-ai-canvas"></canvas>
+
+            <div class="hud-crosshair">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="rgba(220,234,247,0.55)" stroke-width="1.2">
+                <line x1="32" y1="8" x2="32" y2="22"/>
+                <line x1="32" y1="42" x2="32" y2="56"/>
+                <line x1="8" y1="32" x2="22" y2="32"/>
+                <line x1="42" y1="32" x2="56" y2="32"/>
+                <circle cx="32" cy="32" r="6"/>
+              </svg>
+            </div>
+
+            <!-- Предупреждения -->
+            <div class="hud-alert hidden" id="hud-alert">ВНИМАНИЕ: НИЗКИЙ ЗАРЯД БАТАРЕИ</div>
+
+            <!-- Автоматический запрос ИИ на вердикт оператора -->
+            <div class="verdict-banner hidden" id="ai-verdict-banner">
+              <div class="verdict-title" id="verdict-title">ЗАПРОС ИИ: ОБНАРУЖЕН ОБЪЕКТ, ПОХОЖИЙ НА ЧЕЛОВЕКА</div>
+              <div class="verdict-sub" id="verdict-sub">БПЛА-1 обнаружил тепловую/дымовую аномалию. Требуется вердикт оператора.</div>
+              <div class="verdict-actions">
+                <button class="hud-btn" id="btn-verdict-cam">СМОТРЕТЬ КАМЕРУ</button>
+                <button class="hud-btn btn-accent" id="btn-verdict-confirm">ПОДТВЕРДИТЬ: ЧЕЛОВЕК [G]</button>
+                <button class="hud-btn" id="btn-verdict-reject">ОТКЛОНИТЬ (ЛОЖНАЯ ЦЕЛЬ)</button>
+              </div>
+            </div>
+
+            <!-- Нижняя панель быстрых действий и сенсорного/мышиного управления -->
+            <div class="hud-bottom">
+              <div class="hud-actions">
+                <button class="hud-btn" id="btn-takeoff">ВЗЛЕТ / ПОСАДКА [SPACE/F]</button>
+                <button class="hud-btn" id="btn-multi-view">МОНИТОР: 4 ЭКРАНА [M]</button>
+                <button class="hud-btn" id="btn-cam-mode">СЕНСОР [T]</button>
+                <button class="hud-btn" id="btn-view-mode">КАМЕРА [C]</button>
+                <button class="hud-btn btn-accent" id="btn-lock-target">ПОДТВЕРДИТЬ ИИ + GPS [G]</button>
+                <button class="hud-btn" id="btn-siren">ЗВУКОВОЙ СИГНАЛ [V]</button>
+                <button class="hud-btn" id="btn-drop-rescue">АПТЕЧКА / ПУТЬ [H]</button>
+                <button class="hud-btn" id="btn-rth">RTH [B]</button>
+                <button class="hud-btn" id="btn-open-tutorial">ОБУЧЕНИЕ</button>
+                <button class="hud-btn" id="btn-open-debrief">ОЦЕНКА</button>
+                <button class="hud-btn" id="btn-reset-sim">СБРОС</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Правая панель: пульт управления и статус ИИ -->
+        <aside class="sim-sidebar-right">
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ИИ-АНАЛИЗ ОБСТАНОВКИ</span>
+              <span class="status-tag" id="ai-status-tag">СКАНИРОВАНИЕ</span>
+            </div>
+            <div class="ai-sensors">
+              <div class="sensor-row">
+                <span>ДЫМ ОТ КОСТРА (RGB-AI):</span>
+                <span class="mono-val" id="ai-smoke-conf">0%</span>
+              </div>
+              <div class="sensor-row">
+                <span>ТЕПЛО ЧЕЛОВЕКА (FLIR):</span>
+                <span class="mono-val" id="ai-thermal-conf">0%</span>
+              </div>
+              <div class="sensor-row">
+                <span>ЖИВОТНЫЕ (ФИЛЬТР ИИ):</span>
+                <span class="mono-val" id="ai-animal-conf">0%</span>
+              </div>
+              <div class="sensor-row">
+                <span>ЛАЗЕРНЫЙ ДАЛЬНОМЕР:</span>
+                <span class="mono-val" id="ai-laser-dist">-- м</span>
+              </div>
+              <div class="sensor-row">
+                <span>КООРДИНАТЫ ЦЕЛИ:</span>
+                <span class="mono-val" id="ai-target-gps">НЕ ЗАФИКСИРОВАНЫ</span>
+              </div>
+              <div class="sensor-row">
+                <span>СТАТУС СПАСЕНИЯ:</span>
+                <span class="mono-val" id="ai-rescue-status">ОЖИДАНИЕ</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>РУЧНОЕ УПРАВЛЕНИЕ (ПУЛЬТ)</span>
+            </div>
+            <p class="ctrl-hint">Работает в любой раскладке клавиатуры (WASD / Стрелки) и кнопками ниже:</p>
+            <div class="virtual-pad">
+              <div class="pad-group">
+                <span class="pad-title">ТАНГАЖ / КРЕН (WASD)</span>
+                <div class="dpad">
+                  <div></div>
+                  <button class="pad-btn" data-key="KeyW">W ВПЕРЕД</button>
+                  <div></div>
+                  <button class="pad-btn" data-key="KeyA">A ВЛЕВО</button>
+                  <button class="pad-btn" data-key="KeyS">S НАЗАД</button>
+                  <button class="pad-btn" data-key="KeyD">D ВПРАВО</button>
+                </div>
+              </div>
+              <div class="pad-group">
+                <span class="pad-title">ВЫСОТА / ПОВОРОТ</span>
+                <div class="dpad">
+                  <div></div>
+                  <button class="pad-btn" data-key="Space">SPACE ВВЕРХ</button>
+                  <div></div>
+                  <button class="pad-btn" data-key="KeyQ">Q ПОВ.Л</button>
+                  <button class="pad-btn" data-key="ShiftLeft">SHIFT ВНИЗ</button>
+                  <button class="pad-btn" data-key="KeyE">E ПОВ.П</button>
+                </div>
+              </div>
+            </div>
+            <div class="key-legend">
+              <div><code>МЫШЬ (зажать ЛКМ)</code> - поворот камеры/дрона</div>
+              <div><code>W A S D</code> - полет горизонтально</div>
+              <div><code>Q / E</code> или <code>← / →</code> - рысканье</div>
+              <div><code>SPACE / SHIFT</code> - высота вверх/вниз</div>
+              <div><code>1..6</code> - переключение БПЛА роя</div>
+              <div><code>M</code> - 4-экранный монитор роя</div>
+              <div><code>T</code> - RGB / Тепловизор FLIR (до 65 м)</div>
+              <div><code>G</code> - подтвердить ИИ-цель + GPS + оценка</div>
+              <div><code>V</code> - звуковой сигнал / разбудить</div>
+              <div><code>H</code> - сброс аптечки / проложить путь</div>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ОКРУЖЕНИЕ И ПОГОДА</span>
+            </div>
+            <div class="env-controls">
+              <label class="env-row">
+                <span>ПОГОДНЫЕ УСЛОВИЯ:</span>
+                <select id="env-weather">
+                  <option value="clear">ЯСНО / ЛЕГКАЯ ДЫМКА</option>
+                  <option value="fog">ПЛОТНЫЙ ТУМАН (СЛОЖНЫЙ ПОИСК)</option>
+                  <option value="rain">ДОЖДЬ И ПОРЫВИСТЫЙ ВЕТЕР</option>
+                </select>
+              </label>
+              <label class="env-row">
+                <span>ВРЕМЯ СУТОК:</span>
+                <select id="env-time">
+                  <option value="dusk">СУМЕРКИ (РЕКОМЕНДУЕТСЯ)</option>
+                  <option value="day">ДЕНЬ</option>
+                  <option value="night">НОЧЬ (ТЕПЛОВИЗОР)</option>
+                </select>
+              </label>
+              <label class="env-row">
+                <span>СИЛА ВЕТРА:</span>
+                <select id="env-wind">
+                  <option value="3.2">СЛАБЫЙ (3.2 м/с)</option>
+                  <option value="8.5">ПОРЫВИСТЫЙ (8.5 м/с)</option>
+                  <option value="14.0">ШТОРМОВОЙ (14.0 м/с)</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ВКЛАДКА 2: УЗЛЫ И СБОРКА БПЛА (3D СТЕНД) -->
+    <main id="tab-hangar" class="tab-panel">
+      <div class="hangar-layout">
+        <div class="hangar-viewport-wrap">
+          <div id="hangar-canvas-container"></div>
+          <div class="hangar-overlay-top">
+            <button class="hud-btn" id="btn-explode-view">РАЗНЕСЕННЫЙ ВИД: ВЫКЛ</button>
+            <button class="hud-btn" id="btn-spin-stand">ВРАЩЕНИЕ СТЕНДА: ВКЛ</button>
+          </div>
+          <div class="hangar-part-callout" id="hangar-callout">
+            Выберите узел в списке справа или кликните по детали в 3D для изучения и замены конфигурации.
+          </div>
+        </div>
+
+        <aside class="hangar-sidebar">
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>КОНФИГУРАЦИЯ И СБОРКА БПЛА</span>
+            </div>
+            <div class="config-list">
+              <div class="config-item">
+                <label>1. РАМА И ПРОЧНОСТЬ КОРПУСА</label>
+                <select id="cfg-frame">
+                  <option value="light">Карбон облегченный (Прочность: 80%, Вес: 1.1 кг)</option>
+                  <option value="standard" selected>Промышленный карбон T700 (Прочность: 100%, Вес: 1.6 кг)</option>
+                  <option value="heavy">Усиленный титаново-карбоновый (Прочность: 135%, Вес: 2.3 кг)</option>
+                </select>
+              </div>
+              <div class="config-item">
+                <label>2. АККУМУЛЯТОРНАЯ БАТАРЕЯ (LiPo)</label>
+                <select id="cfg-battery">
+                  <option value="5000">LiPo 6S 5000 мАч (Полет: ~18 мин, Легкая)</option>
+                  <option value="8000" selected>LiPo 6S 8000 мАч (Полет: ~28 мин, Стандарт)</option>
+                  <option value="12000">Dual-Pack 12000 мАч (Полет: ~40 мин, Тяжелая)</option>
+                </select>
+              </div>
+              <div class="config-item">
+                <label>3. ОПТИКА И ИИ-МОДУЛЬ</label>
+                <select id="cfg-sensor">
+                  <option value="rgb">Базовая RGB-камера (Без тепловизора)</option>
+                  <option value="flir_ai" selected>Подвес RGB + FLIR 640x512 + ИИ-детектор дыма</option>
+                </select>
+              </div>
+              <div class="config-item">
+                <label>4. МОДУЛЬ СПАСЕНИЯ (СПОСОБ)</label>
+                <select id="cfg-rescue">
+                  <option value="medkit" selected>Сброс медконтейнера с парашютом и GPS-маячком</option>
+                  <option value="thermo">Сброс термоодеяла, воды и рации УКВ</option>
+                  <option value="beacon">Ретранслятор связи + прожектор наведения МЧС</option>
+                </select>
+              </div>
+            </div>
+            <button class="hud-btn btn-accent full-width" id="btn-apply-config">ПРИМЕНИТЬ СБОРКУ В СИМУЛЯТОР</button>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ИТОГОВЫЕ ТТХ СБОРКИ</span>
+            </div>
+            <div class="specs-grid" id="hangar-specs">
+              <div class="spec-row"><span>ПРОЧНОСТЬ РАМЫ:</span><strong id="spec-hull">100%</strong></div>
+              <div class="spec-row"><span>ЕМКОСТЬ БАТАРЕИ:</span><strong id="spec-bat">8000 мАч (28 мин)</strong></div>
+              <div class="spec-row"><span>ВЗЛЕТНАЯ МАССА:</span><strong id="spec-weight">3.45 кг</strong></div>
+              <div class="spec-row"><span>ТЯГОВООРУЖЕННОСТЬ:</span><strong id="spec-thrust">2.4 : 1</strong></div>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header">
+              <span>ИЗУЧЕНИЕ ОСНОВНЫХ УЗЛОВ</span>
+            </div>
+            <div class="parts-list" id="parts-list">
+              <button class="part-btn active" data-part="frame">Рама и лучи (Carbon T700)</button>
+              <button class="part-btn" data-part="motors">Бесколлекторные моторы и пропеллеры</button>
+              <button class="part-btn" data-part="battery">Силовая батарея LiPo 6S</button>
+              <button class="part-btn" data-part="gimbal">Трехосевой подвес (RGB + Тепловизор)</button>
+              <button class="part-btn" data-part="fc">Полетный контроллер и RTK GPS</button>
+              <button class="part-btn" data-part="payload">Механизм сброса груза</button>
+            </div>
+            <div class="part-desc" id="part-desc">
+              Несущая конструкция из многослойного углепластика. Гасит высокочастотные вибрации и защищает электронику от ударов о ветки при работе в лесном массиве.
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ВКЛАДКА 3: ПРЕДПОЛЕТНАЯ ПРОВЕРКА И НЕИСПРАВНОСТИ -->
+    <main id="tab-diagnostics" class="tab-panel">
+      <div class="diag-container">
+        <div class="diag-header-bar">
+          <div>
+            <h2>ПРЕДПОЛЕТНАЯ ДИАГНОСТИКА И УСТРАНЕНИЕ НЕИСПРАВНОСТЕЙ</h2>
+            <p class="muted-text">Выявите и устраните аппаратные и программные сбои перед вылетом на спасательную операцию.</p>
+          </div>
+          <div class="diag-actions">
+            <button class="hud-btn" id="btn-gen-faults">СМОДЕЛИРОВАТЬ НОВЫЕ СБОИ</button>
+            <button class="hud-btn btn-accent" id="btn-diag-go-sim">ПЕРЕЙТИ К ВЫЛЕТУ</button>
+          </div>
+        </div>
+
+        <div class="diag-grid" id="diag-grid">
+          <!-- Генерируется через JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- ВКЛАДКА 4: АЛГОРИТМ СПАСЕНИЯ (ПЛАНИРОВЩИК МИССИИ) -->
+    <main id="tab-algorithm" class="tab-panel">
+      <div class="algo-container">
+        <div class="algo-header">
+          <h2>АЛГОРИТМ СПАСЕНИЯ ПОСТРАДАВШИХ В ТРУДНОДОСТУПНОЙ МЕСТНОСТИ</h2>
+          <p class="muted-text">Настройте взаимодействие нескольких БПЛА в рое, параметры ИИ-распознавания и тактику спасения.</p>
+        </div>
+
+        <div class="algo-columns">
+          <section class="panel-block">
+            <div class="panel-header"><span>ЭТАП 1. РАЗВЕДКА И ИИ-ПОИСК (БПЛА-1)</span></div>
+            <div class="algo-form">
+              <label class="algo-field">
+                <span>ШАБЛОН ПОИСКА:</span>
+                <select id="algo-pattern">
+                  <option value="grid">Параллельный галс (Grid Search) над лесом</option>
+                  <option value="spiral">Расширяющаяся спираль от последней точки связи</option>
+                </select>
+              </label>
+              <label class="algo-field">
+                <span>ПРИОРИТЕТ ИИ-ДЕТЕКТОРА:</span>
+                <select id="algo-ai-mode">
+                  <option value="smoke_thermal">Комбинированный: Дым от костра (RGB) + Тепло (FLIR)</option>
+                  <option value="smoke_only">Анализ задымления над кронами (Дневной)</option>
+                  <option value="thermal_only">Радиометрический тепловизор (Ночной)</option>
+                </select>
+              </label>
+              <label class="algo-field">
+                <span>ВЫСОТА ЭШЕЛОНА РАЗВЕДКИ:</span>
+                <select id="algo-alt">
+                  <option value="35">35 м (Детальный осмотр сквозь просветы)</option>
+                  <option value="55" selected>55 м (Оптимальный обзор дыма и крон)</option>
+                  <option value="85">85 м (Широкий охват сектора)</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-block">
+            <div class="panel-header"><span>ЭТАП 2. СПОСОБ СПАСЕНИЯ (БПЛА-2)</span></div>
+            <div class="algo-form">
+              <label class="algo-field">
+                <span>ТАКТИКА ПОМОЩИ ПОСТРАДАВШЕМУ:</span>
+                <select id="algo-rescue-way">
+                  <option value="medkit">Сброс аптечки и GPS-маячка (Парашютная система)</option>
+                  <option value="thermo">Доставка термоодеяла и рации для связи со штабом</option>
+                  <option value="beacon">Зависание с прожектором + ретрансляция для группы МЧС</option>
+                </select>
+              </label>
+              <label class="algo-field">
+                <span>РЕЗЕРВ БАТАРЕИ ДЛЯ ВОЗВРАТА (RTH):</span>
+                <select id="algo-rth">
+                  <option value="20">20% (Стандартный возврат)</option>
+                  <option value="30" selected>30% (Запас на встречный ветер)</option>
+                </select>
+              </label>
+              <label class="algo-field">
+                <span>АВТОПИЛОТ БПЛА-1 ПОСЛЕ ОБНАРУЖЕНИЯ:</span>
+                <select id="algo-post-find">
+                  <option value="hover">Зависнуть над целью в режиме ретранслятора</option>
+                  <option value="rth">Передать координаты БПЛА-2 и вернуться на базу</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel-block algo-diagram-block">
+          <div class="panel-header"><span>СХЕМА ВЫПОЛНЕНИЯ ОПЕРАЦИИ В РЕАЛЬНОМ ВРЕМЕНИ</span></div>
+          <div class="algo-flow">
+            <div class="flow-node">
+              <div class="flow-num">01</div>
+              <div class="flow-title">ВЗЛЕТ БПЛА-1</div>
+              <div class="flow-text">Проверка прочности, LiPo и калибровка RTK</div>
+            </div>
+            <div class="flow-sep">-></div>
+            <div class="flow-node">
+              <div class="flow-num">02</div>
+              <div class="flow-title">ИИ-ПОИСК ДЫМА</div>
+              <div class="flow-text">Нейросеть ищет шлейф костра и тепло 36.6°C</div>
+            </div>
+            <div class="flow-sep">-></div>
+            <div class="flow-node">
+              <div class="flow-num">03</div>
+              <div class="flow-title">ЛАЗЕРНЫЙ ЗАХВАТ</div>
+              <div class="flow-text">Замер дистанции и передача GPS в штаб</div>
+            </div>
+            <div class="flow-sep">-></div>
+            <div class="flow-node">
+              <div class="flow-num">04</div>
+              <div class="flow-title">ВЫЛЕТ БПЛА-2</div>
+              <div class="flow-text">Доставка груза или наведение наземной группы</div>
+            </div>
+            <div class="flow-sep">-></div>
+            <div class="flow-node">
+              <div class="flow-num">05</div>
+              <div class="flow-title">ВОЗВРАТ (RTH)</div>
+              <div class="flow-text">Контроль остатка заряда и посадка на базу</div>
+            </div>
+          </div>
+          <div class="algo-footer">
+            <button class="hud-btn btn-accent" id="btn-launch-algo">ЗАПУСТИТЬ МИССИЮ ПО АЛГОРИТМУ В 3D</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ВКЛАДКА 5: РЕАЛЬНАЯ ПРАКТИКА И АНАЛОГИ -->
+    <main id="tab-research" class="tab-panel">
+      <div class="research-container">
+        <h2>РЕАЛЬНОЕ ПРИМЕНЕНИЕ БПЛА И ИИ В ПОИСКОВО-СПАСАТЕЛЬНЫХ ОПЕРАЦИЯХ</h2>
+        <p class="muted-text">Как аналогичные комплексы применяются и тестируются сегодня в России и мире (обоснование для хакатона).</p>
+
+        <div class="research-grid">
+          <article class="panel-block">
+            <div class="panel-header"><span>1. ПСО «ЛИЗА АЛЕРТ» + NEURAL NETWORK (BEELINE AI)</span></div>
+            <p class="res-text">
+              В реальных поисках в лесной местности беспилотники выполняют тысячи снимков за один вылет. Просмотр глазами занимает сутки.
+              Специализированная нейросеть анализирует аэрофотоснимки в реальном времени, отсеивает пустой лес и выделяет аномалии (одежда, силуэт, костер, дым), сокращая время реакции в десятки раз.
+            </p>
+          </article>
+
+          <article class="panel-block">
+            <div class="panel-header"><span>2. ПРОМЫШЛЕННАЯ ПЛАТФОРМА DJI MATRICE 30T И FLIGHTHUB 2</span></div>
+            <p class="res-text">
+              Стандарт в МЧС и спасательных службах: защита IP55 (работа в дождь и ветер до 15 м/с), радиометрический тепловизор 640x512, 200x зум и лазерный дальномер.
+              Оператор наводит прицел на тепловую точку или дым сквозь кроны, а система мгновенно вычисляет точные GPS-координаты для наземных групп.
+            </p>
+          </article>
+
+          <article class="panel-block">
+            <div class="panel-header"><span>3. РОЕВОЕ РАЗДЕЛЕНИЕ ЗАДАЧ (РАЗВЕДЧИК + СПАСАТЕЛЬ)</span></div>
+            <p class="res-text">
+              Использование одного тяжелого дрона для поиска неэффективно из-за высокого расхода батареи. В современных испытаниях (включая проекты МЧС и автономные рои) легкий дрон-разведчик находит цель,
+              а грузовой дрон точечно доставляет аптечку, термоодеяло, воду или служит воздушным ретранслятором связи в зонах без сотового покрытия.
+            </p>
+          </article>
+
+          <article class="panel-block">
+            <div class="panel-header"><span>4. ДЕТЕКЦИЯ ДЫМА ОТ КОСТРА В ВОЗДУХЕ</span></div>
+            <p class="res-text">
+              Под плотным хвойным пологом человека сверху не видно на обычной камере. Однако дым от сигнального костра поднимается выше крон деревьев на 15-40 метров.
+              ИИ-детектор дымовых шлейфов (Smoke Plume Detection) в сочетании с тепловизором позволяет обнаружить очаг за километры до визуального контакта.
+            </p>
+          </article>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ОБУЧЕНИЕ И ПОДРОБНЫЙ ЧЕК-ЛИСТ ОПЕРАТОРА -->
+  <div id="modal-tutorial" class="gcs-modal hidden">
+    <div class="gcs-modal-box">
+      <div class="gcs-modal-head">
+        <span>ОБУЧЕНИЕ И ЧЕК-ЛИСТ ОПЕРАТОРА РОЯ БПЛА</span>
+        <button class="hud-btn" id="btn-close-tutorial">ЗАКРЫТЬ</button>
+      </div>
+      <div class="gcs-modal-body">
+        <p class="muted-text" style="margin-bottom: 10px;">
+          Последовательность реальной поисково-спасательной операции с применением роя из 4 БПЛА, ИИ-аналитики, тепловизора FLIR и наземной эвакуации:
+        </p>
+        <div class="checklist-items">
+          <div class="chk-row"><strong>ШАГ 1. ПРЕДПОЛЕТНАЯ ПРОВЕРКА И СБОРКА:</strong> Во вкладках «02» и «03» проверьте прочность рамы, LiPo батарею, калибровку компаса и тепловизора NUC.</div>
+          <div class="chk-row"><strong>ШАГ 2. НАЗНАЧЕНИЕ СЕКТОРОВ И ЗАПУСК РОЯ:</strong> Нажмите <code>ЗАПУСТИТЬ РОЙ ПО СЕКТОРАМ</code>. БПЛА 1, 2 и 3 разлетаются по секторам СЗ, СВ, ЮЗ, а БПЛА-4 (Атлант-С) ждет координат на базе.</div>
+          <div class="chk-row"><strong>ШАГ 3. МОНИТОРИНГ 4 ЭКРАНОВ [M]:</strong> Включите 4-экранный режим, чтобы видеть камеры всех 4 дронов одновременно. При появлении дыма или сигнала ИИ переключитесь на нужный борт кнопками <code>1 / 2 / 3 / 4</code>.</div>
+          <div class="chk-row"><strong>ШАГ 4. ПОВОРОТ МЫШЬЮ И ТЕПЛОВИЗОР FLIR [T]:</strong> Зажмите левую кнопку мыши на 3D-экране для осмотра и поворота. Включите тепловизор <code>[T]</code> (работает на реальной дистанции до 55 м). ИИ отфильтрует лесных животных от людей (36.6°C).</div>
+          <div class="chk-row"><strong>ШАГ 5. ЛАЗЕРНАЯ ФИКСАЦИЯ GPS [G] И ПРОВЕРКА СВЯЗИ:</strong> Нажмите <code>[G]</code> для замера дистанции лазером и постановки точки на карте. БПЛА-4 вылетит для сброса груза и установления связи <code>[H]</code>.</div>
+          <div class="chk-row"><strong>ШАГ 6. ВЫЕЗД МАШИНЫ МЧС К ТОЧКЕ:</strong> После фиксации GPS нажмите <code>ВЫЕЗД МАШИНЫ МЧС К ТОЧКЕ</code>. Наземный внедорожник выедет с базы по координатам для эвакуации пострадавшего.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ЭКРАН ОЦЕНКИ ОПЕРАЦИИ (ДЕБРИФИНГ) -->
+  <div id="modal-debrief" class="gcs-modal hidden">
+    <div class="gcs-modal-box">
+      <div class="gcs-modal-head">
+        <span>ИТОГОВАЯ ОЦЕНКА ОПЕРАЦИИ (ДЕБРИФИНГ)</span>
+        <button class="hud-btn" id="btn-close-debrief">ЗАКРЫТЬ</button>
+      </div>
+      <div class="gcs-modal-body">
+        <div class="debrief-grade-box">
+          <span class="telem-label">ИТОГОВАЯ ОЦЕНКА ОПЕРАТОРА:</span>
+          <strong id="debrief-grade" class="debrief-grade">ВЫПОЛНЯЕТСЯ</strong>
+        </div>
+        <div class="specs-grid" style="margin: 12px 0;">
+          <div class="spec-row"><span>НАЙДЕНО И СПАСЕНО ЛЮДЕЙ:</span><strong id="debrief-rescued">0 / 3</strong></div>
+          <div class="spec-row"><span>ЗАЯВОК И ЭВАКУАЦИЙ МАШИНОЙ:</span><strong id="debrief-dispatches">0</strong></div>
+          <div class="spec-row"><span>ЗАТРАЧЕННОЕ ВРЕМЯ:</span><strong id="debrief-time">00:00</strong></div>
+          <div class="spec-row"><span>СРЕДНЯЯ ПРОЧНОСТЬ РОЯ:</span><strong id="debrief-hull">100%</strong></div>
+          <div class="spec-row"><span>СРЕДНИЙ ОСТАТОК БАТАРЕЙ:</span><strong id="debrief-bat">100%</strong></div>
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button class="hud-btn btn-accent" id="btn-debrief-restart">НАЧАТЬ НОВУЮ МИССИЮ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r128 (надежная стабильная версия с глобальным THREE) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/droneModel.js"></script>
+  <script src="js/hangar.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
